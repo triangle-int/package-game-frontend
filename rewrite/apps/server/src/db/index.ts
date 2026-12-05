@@ -1,12 +1,15 @@
-import { Database } from "bun:sqlite";
-import { drizzle } from "drizzle-orm/bun-sqlite";
-import { migrate } from "drizzle-orm/bun-sqlite/migrator";
+import { SQL } from "bun";
+import { drizzle } from "drizzle-orm/bun-sql";
+import { migrate } from "drizzle-orm/bun-sql/migrator";
 import * as schema from "./schema";
 
-// Spike only: SQLite file on disk. Phase 2 moves to Postgres on Supabase.
-const sqlite = new Database(process.env.DB_FILE ?? "spike.db", { create: true });
-sqlite.exec("PRAGMA journal_mode = WAL;");
+const url = process.env.DATABASE_URL;
+if (!url) throw new Error("DATABASE_URL is not set");
 
-export const db = drizzle(sqlite, { schema });
+// Long-running server: use Supabase's session pooler (port 5432) or a direct
+// connection, so prepared statements work.
+const client = new SQL(url, { max: 10 });
 
-migrate(db, { migrationsFolder: new URL("../../drizzle", import.meta.url).pathname });
+export const db = drizzle({ client, schema });
+
+await migrate(db, { migrationsFolder: new URL("../../drizzle", import.meta.url).pathname });

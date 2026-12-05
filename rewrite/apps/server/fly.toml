@@ -1,0 +1,30 @@
+# Bun API server for the Package spike. Secrets (DATABASE_URL, BETTER_AUTH_SECRET,
+# VAPID_*) are set with `fly secrets set`, never committed: the repo is public.
+app = "packagegame-api"
+primary_region = "fra"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PUBLIC_URL = "https://play.packagegame.com"
+  VAPID_SUBJECT = "mailto:admin@packagegame.com"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # One always-on machine: the test push uses an in-process timer.
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    path = "/api/health"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

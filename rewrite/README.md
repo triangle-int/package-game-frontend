@@ -16,11 +16,11 @@ rewrite/apps/server   Bun.serve: Better Auth, push API, serves the built PWA
 rewrite/apps/web      SvelteKit 3 (Svelte 5) SPA + service worker + web manifest
 ```
 
-Spike shortcuts, replaced in Phase 2: SQLite (`bun:sqlite` via Drizzle) instead of Supabase Postgres, a `setTimeout` for the test push instead of the job queue, codes printed to the server log unless Resend is configured.
+Spike shortcuts, replaced in Phase 2: a `setTimeout` for the test push instead of the job queue, codes printed to the server log unless Resend is configured.
 
 ## Run it locally
 
-Needs [Bun](https://bun.sh) 1.4+.
+Needs [Bun](https://bun.sh) 1.4+ and a Postgres database (local, or a Supabase session-pooler URL) in `DATABASE_URL`. Migrations run on start.
 
 ```bash
 cd rewrite/apps/web && bun install && bun run build
@@ -52,6 +52,12 @@ Put the tunnel URL in `.env` as `PUBLIC_URL=https://….trycloudflare.com` and r
 **Android (Chrome)**: same steps; installing is optional for push on Android.
 
 Gate for Phase 1: all four work on both phones.
+
+## Deployed setup
+
+- `apps/web` → Vercel (`vercel.json`): static build, `/api/*` rewritten to the Fly app, so the app and API share one origin and the sign-in cookie just works.
+- `apps/server` → Fly.io (`fly.toml`, `Dockerfile`), region `fra`. Secrets go in `fly secrets set`, never in the repo (it's public): `DATABASE_URL`, `BETTER_AUTH_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`.
+- Database → Supabase Postgres (`eu-central-1`), via the session pooler.
 
 ## Optional settings
 

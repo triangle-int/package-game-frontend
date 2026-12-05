@@ -19,10 +19,11 @@ const apple =
 export const auth = betterAuth({
   baseURL: process.env.PUBLIC_URL ?? "http://localhost:3000",
   secret: process.env.BETTER_AUTH_SECRET,
-  database: drizzleAdapter(db, { provider: "sqlite", schema }),
+  database: drizzleAdapter(db, { provider: "pg", schema }),
   trustedOrigins: [
     process.env.PUBLIC_URL ?? "http://localhost:3000",
     "http://localhost:5173",
+    "https://play.packagegame.com",
     "https://appleid.apple.com",
   ],
   socialProviders: apple,
