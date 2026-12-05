@@ -1,3 +1,5 @@
+import { api } from '#lib/auth.ts';
+
 export type PushState = 'unsupported' | 'needs-install' | 'default' | 'denied' | 'granted';
 
 export const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent);
@@ -35,7 +37,7 @@ export async function enablePush(): Promise<PushState> {
 			applicationServerKey: urlBase64ToUint8Array(publicKey)
 		}));
 
-	const res = await fetch('/api/push/subscribe', {
+	const res = await api('/api/push/subscribe', {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify(sub.toJSON())
@@ -45,7 +47,7 @@ export async function enablePush(): Promise<PushState> {
 }
 
 export async function sendTestPush(delay = 10) {
-	const res = await fetch('/api/push/test', {
+	const res = await api('/api/push/test', {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify({ delay })

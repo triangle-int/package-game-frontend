@@ -1,5 +1,5 @@
 import { join, normalize } from "node:path";
-import { auth } from "./auth";
+import { requireUser } from "./auth";
 import { saveSubscription, sendToUser, vapidPublicKey } from "./push";
 
 const port = Number(process.env.PORT ?? 3000);
@@ -7,11 +7,6 @@ const webRoot = process.env.WEB_ROOT ?? join(import.meta.dir, "../../web/build")
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
-
-async function requireUser(req: Request) {
-  const s = await auth.api.getSession({ headers: req.headers });
-  return s?.user ?? null;
-}
 
 // Serves the built PWA; unknown paths fall back to index.html (SPA).
 async function serveStatic(pathname: string) {
@@ -60,13 +55,11 @@ const server = Bun.serve({
             title: "Truck arrived 🚚",
             body: `Your test delivery arrived after ${seconds}s.`,
             url: "/",
-          }).then((r) => console.log(`[push] test for ${user.email}:`, r));
+          }).then((r) => console.log(`[push] test for ${user.email ?? user.id}:`, r));
         }, seconds * 1000);
         return json({ ok: true, seconds });
       },
     },
-
-    "/api/auth/*": (req) => auth.handler(req),
   },
   fetch(req) {
     return serveStatic(new URL(req.url).pathname);

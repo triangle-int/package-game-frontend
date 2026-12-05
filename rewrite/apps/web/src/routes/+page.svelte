@@ -5,14 +5,12 @@
 	// Bundle MapLibre's worker (and its shared chunk) so it loads from our own origin.
 	import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 	import { latLngToCell, cellToBoundary, gridDisk } from 'h3-js';
-	import { authClient } from '#lib/auth.ts';
+	import { session, supabase } from '#lib/auth.ts';
 	import { enablePush, isIOS, isStandalone, pushState, sendTestPush, type PushState } from '#lib/push.ts';
 
 	// Spike settings. H3 resolution 9 cells are about 0.1 km² (roughly 175 m across).
 	const H3_RES = 9;
 	const STYLE = 'https://tiles.openfreemap.org/styles/dark';
-
-	const session = authClient.useSession();
 
 	let mapEl: HTMLDivElement;
 	let map: maplibregl.Map;
@@ -126,7 +124,7 @@
 	async function sendCode() {
 		busy = true;
 		authError = null;
-		const { error } = await authClient.emailOtp.sendVerificationOtp({ email, type: 'sign-in' });
+		const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
 		busy = false;
 		if (error) authError = error.message ?? 'Could not send code';
 		else codeSent = true;
@@ -135,13 +133,13 @@
 	async function verify() {
 		busy = true;
 		authError = null;
-		const { error } = await authClient.signIn.emailOtp({ email, otp: code });
+		const { error } = await supabase.auth.verifyOtp({ email, token: code, type: 'email' });
 		busy = false;
 		if (error) authError = error.message ?? 'Wrong code';
 	}
 
 	async function signInApple() {
-		await authClient.signIn.social({ provider: 'apple', callbackURL: '/' });
+		await supabase.auth.signInWithOAuth({ provider: 'apple', options: { redirectTo: location.origin } });
 	}
 
 	async function turnOnPush() {
@@ -182,9 +180,9 @@
 </div>
 
 <div class="sheet">
-	{#if $session.isPending}
+	{#if $session === undefined}
 		<p>Loading…</p>
-	{:else if !$session.data}
+	{:else if !$session}
 		<h2>Sign in</h2>
 		{#if !codeSent}
 			<form onsubmit={(e) => (e.preventDefault(), sendCode())}>
@@ -197,8 +195,8 @@
 				<input
 					inputmode="numeric"
 					autocomplete="one-time-code"
-					placeholder="6-digit code"
-					maxlength="6"
+					placeholder="Code from the email"
+					maxlength="10"
 					bind:value={code}
 					required
 				/>
@@ -209,8 +207,8 @@
 		{#if authError}<p class="err">{authError}</p>{/if}
 	{:else}
 		<div class="row">
-			<span>Signed in as <b>{$session.data.user.email}</b></span>
-			<button class="link" onclick={() => authClient.signOut()}>Sign out</button>
+			<span>Signed in as <b>{$session.user.email}</b></span>
+			<button class="link" onclick={() => supabase.auth.signOut()}>Sign out</button>
 		</div>
 
 		{#if push === 'needs-install' || showInstallHint}

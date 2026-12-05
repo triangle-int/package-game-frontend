@@ -10,8 +10,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "better-auth": "^1.7.29",
     "drizzle-orm": "^0.45.4",
+    "jose": "^6.3.0",
     "web-push": "^4.0.0"
   },
   "devDependencies": {

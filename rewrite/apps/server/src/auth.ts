@@ -1,41 +1,24 @@
-import { betterAuth } from "better-auth";
-import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { emailOTP } from "better-auth/plugins/email-otp";
-import { db } from "./db";
-import * as schema from "./db/schema";
-import { sendOtpEmail } from "./mail";
+import { createRemoteJWKSet, jwtVerify } from "jose";
 
-const apple =
-  process.env.APPLE_CLIENT_ID && process.env.APPLE_CLIENT_SECRET
-    ? {
-        apple: {
-          clientId: process.env.APPLE_CLIENT_ID,
-          clientSecret: process.env.APPLE_CLIENT_SECRET,
-          appBundleIdentifier: process.env.APPLE_APP_BUNDLE_IDENTIFIER,
-        },
-      }
-    : {};
+// Sign-in is Supabase Auth. The client sends its access token as a bearer token;
+// we verify it against the project's public signing keys (JWKS), no secret needed.
+const supabaseUrl = process.env.SUPABASE_URL?.replace(/\/$/, "");
+if (!supabaseUrl) throw new Error("SUPABASE_URL is not set");
 
-export const auth = betterAuth({
-  baseURL: process.env.PUBLIC_URL ?? "http://localhost:3000",
-  secret: process.env.BETTER_AUTH_SECRET,
-  database: drizzleAdapter(db, { provider: "pg", schema }),
-  trustedOrigins: [
-    process.env.PUBLIC_URL ?? "http://localhost:3000",
-    "http://localhost:5173",
-    "https://play.packagegame.com",
-    "https://appleid.apple.com",
-  ],
-  socialProviders: apple,
-  plugins: [
-    emailOTP({
-      otpLength: 6,
-      expiresIn: 600,
-      async sendVerificationOTP({ email, otp }) {
-        await sendOtpEmail(email, otp);
-      },
-    }),
-  ],
-});
+const issuer = `${supabaseUrl}/auth/v1`;
+const jwks = createRemoteJWKSet(new URL(process.env.SUPABASE_JWKS_URL ?? `${issuer}/.well-known/jwks.json`));
 
-export type Session = typeof auth.$Infer.Session;
+export type AuthUser = { id: string; email?: string };
+
+export async function requireUser(req: Request): Promise<AuthUser | null> {
+  const header = req.headers.get("authorization");
+  const token = header?.startsWith("Bearer ") ? header.slice(7) : null;
+  if (!token) return null;
+  try {
+    const { payload } = await jwtVerify(token, jwks, { issuer, audience: "authenticated" });
+    if (!payload.sub) return null;
+    return { id: payload.sub, email: typeof payload.email === "string" ? payload.email : undefined };
+  } catch {
+    return null;
+  }
+}
