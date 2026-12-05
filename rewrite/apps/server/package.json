@@ -1,0 +1,23 @@
+{
+  "name": "@package/server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --watch src/index.ts",
+    "start": "bun src/index.ts",
+    "vapid": "bun scripts/vapid.ts",
+    "db:generate": "drizzle-kit generate",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "better-auth": "^1.7.29",
+    "drizzle-orm": "^0.45.4",
+    "web-push": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "@types/web-push": "^3.6.4",
+    "drizzle-kit": "^0.31.11",
+    "typescript": "^5.9.3"
+  }
+}
